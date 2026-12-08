@@ -10,6 +10,7 @@
 #define EQUIVALENCE_DIALECT
 
 include "mlir/IR/OpBase.td"
+include "mlir/Interfaces/InferIntRangeInterface.td"
 include "mlir/Interfaces/InferTypeOpInterface.td"
 include "mlir/Interfaces/SideEffectInterfaces.td"
 include "mlir/Interfaces/ControlFlowInterfaces.td"
@@ -108,6 +109,8 @@ def Equivalence_ClassOp : Equivalence_Op<"class", [
     Pure, 
     SameOperandsAndResultType,
     AttrSizedOperandSegments,
+    DeclareOpInterfaceMethods<InferIntRangeInterface,
+                              ["inferResultRangesFromOptional"]>,
 ]> {
     let summary = "An e-class representing a set of equivalent values";
     let description = [{
