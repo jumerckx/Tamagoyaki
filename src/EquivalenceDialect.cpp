@@ -93,6 +93,21 @@ void GraphOp::moveOutOfLoop(Operation *op) {
   if (LoopLikeOpInterface loop = getEnclosingLoop(*this))
     loop.moveOutOfLoop(op);
 }
+
+void GraphOp::getSuccessorRegions(RegionBranchPoint point,
+                                  SmallVectorImpl<RegionSuccessor> &regions) {
+  // Entering the graph runs its body; the yield returns to the parent op.
+  if (point.isParent()) {
+    regions.push_back(RegionSuccessor(&getBody()));
+    return;
+  }
+  regions.push_back(RegionSuccessor(getOperation()));
+}
+
+ValueRange GraphOp::getSuccessorInputs(RegionSuccessor successor) {
+  return successor.isOperation() ? ValueRange(getOperation()->getResults())
+                                 : ValueRange();
+}
 } // namespace mlir::equivalence
 
 mlir::LogicalResult mlir::equivalence::ClassOp::verify() {

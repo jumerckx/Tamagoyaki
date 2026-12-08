@@ -2,13 +2,13 @@
 
 module @ir {
 
-    // CHECK:      %0:2 = equivalence.graph -> (i32, i32) {
+    // CHECK:      %0:3 = equivalence.graph -> (i32, i32, i32) {
     // CHECK-NEXT:     %c1_i32 = arith.constant 1 : i32
     // CHECK-NEXT:     %1 = arith.addi %c1_i32, %c1_i32 : i32
     // CHECK-NEXT:     equivalence.yield %1, %1, %1 : i32, i32, i32
     // CHECK-NEXT: }
 
-    %0:2 = equivalence.graph -> (i32, i32) {
+    %0:3 = equivalence.graph -> (i32, i32, i32) {
         %a = arith.constant 1 : i32
         %a_dup = arith.constant 1 : i32
         

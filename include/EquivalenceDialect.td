@@ -82,6 +82,7 @@ def Equivalence_GraphOp : Equivalence_Op<"graph", [
     DeclareOpInterfaceMethods<RegionKindInterface>,
     DeclareOpInterfaceMethods<LoopLikeOpInterface,
         ["isDefinedOutsideOfLoop", "getLoopRegions", "moveOutOfLoop"]>,
+    DeclareOpInterfaceMethods<RegionBranchOpInterface, ["getSuccessorInputs"]>,
     RecursivelySpeculatable,
  ]> {
     let summary = "A graph region operation";
