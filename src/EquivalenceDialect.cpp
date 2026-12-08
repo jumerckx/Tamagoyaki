@@ -167,9 +167,7 @@ mlir::OpFoldResult mlir::equivalence::ClassOp::fold(FoldAdaptor adaptor) {
 
 void mlir::equivalence::ClassOp::inferResultRangesFromOptional(
     ArrayRef<IntegerValueRange> argRanges, SetIntLatticeFn setResultRange) {
-  // Every operand (the leader included) denotes the same value, so that value
-  // lies in each operand's range. Operands without a range yet are skipped
-  // rather than blocking inference, which lets classes on cycles converge.
+  // Only consider initialized operands
   std::optional<ConstantIntRanges> range;
   for (const IntegerValueRange &arg : argRanges) {
     if (arg.isUninitialized())
@@ -178,8 +176,7 @@ void mlir::equivalence::ClassOp::inferResultRangesFromOptional(
   }
   if (!range)
     return;
-  // Disjoint operand ranges leave no possible value; ConstantIntRanges cannot
-  // express the empty set, so leave the result without a range.
+  // Disjoint operand ranges leave no possible value
   if (range->umin().ugt(range->umax()) || range->smin().sgt(range->smax()))
     return;
   setResultRange(getResult(), IntegerValueRange(*range));
