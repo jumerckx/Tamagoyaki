@@ -21,6 +21,17 @@
 #include "mlir/IR/AsmState.h"
 #include "mlir/IR/BuiltinOps.h"
 #include "llvm/Support/raw_ostream.h"
+#include <llvm/ADT/SmallVectorExtras.h>
+#include <mlir/Analysis/DataFlow/SparseAnalysis.h>
+#include <mlir/IR/Block.h>
+#include <mlir/IR/Diagnostics.h>
+#include <mlir/IR/Region.h>
+#include <mlir/IR/Value.h>
+#include <mlir/IR/Visitors.h>
+#include <mlir/Interfaces/InferIntRangeInterface.h>
+#include <mlir/Support/LLVM.h>
+#include <mlir/Support/TypeID.h>
+#include <optional>
 
 using namespace mlir;
 using namespace mlir::equivalence;
@@ -33,12 +44,13 @@ namespace {
 
 /// Integer range lattice with classic one-sided interval widening at merge
 /// points: a bound that grew jumps to the type's limit, a stable bound stays.
-class OneSidedRangeLattice : public dataflow::Lattice<IntegerValueRange> {
+/// Replaces the stock lattice's merge-count widening.
+class OneSidedRangeLattice : public dataflow::IntegerValueRangeLattice {
 public:
   MLIR_DEFINE_EXPLICIT_INTERNAL_INLINE_TYPE_ID(OneSidedRangeLattice)
-  using Lattice::Lattice;
+  using IntegerValueRangeLattice::IntegerValueRangeLattice;
   // Transfer functions join through this overload; it must not widen.
-  using Lattice::join;
+  using IntegerValueRangeLattice::join;
 
   ChangeResult join(const dataflow::AbstractSparseLattice &rhs) override {
     IntegerValueRange old = getValue();
@@ -56,38 +68,14 @@ public:
   }
 };
 
-/// Same transfer functions as IntegerRangeAnalysis (InferIntRangeInterface),
-/// on the one-sided widening lattice.
-class OneSidedRangeAnalysis
-    : public dataflow::SparseForwardDataFlowAnalysis<OneSidedRangeLattice> {
+/// Only override lattice:
+class OneSidedRangeAnalysis : public dataflow::IntegerRangeAnalysis {
 public:
   MLIR_DEFINE_EXPLICIT_INTERNAL_INLINE_TYPE_ID(OneSidedRangeAnalysis)
-  using SparseForwardDataFlowAnalysis::SparseForwardDataFlowAnalysis;
+  using IntegerRangeAnalysis::IntegerRangeAnalysis;
 
-  void setToEntryState(OneSidedRangeLattice *lattice) override {
-    propagateIfChanged(lattice, lattice->join(IntegerValueRange::getMaxRange(
-                                    lattice->getAnchor())));
-  }
-
-  LogicalResult
-  visitOperation(Operation *op, ArrayRef<const OneSidedRangeLattice *> operands,
-                 ArrayRef<OneSidedRangeLattice *> results) override {
-    auto inferrable = dyn_cast<InferIntRangeInterface>(op);
-    if (!inferrable) {
-      setAllToEntryStates(results);
-      return success();
-    }
-    auto argRanges = llvm::map_to_vector(
-        operands, [](const OneSidedRangeLattice *l) { return l->getValue(); });
-    inferrable.inferResultRangesFromOptional(
-        argRanges, [&](Value v, const IntegerValueRange &range) {
-          auto result = dyn_cast<OpResult>(v);
-          if (!result)
-            return;
-          OneSidedRangeLattice *lattice = results[result.getResultNumber()];
-          propagateIfChanged(lattice, lattice->join(range));
-        });
-    return success();
+  OneSidedRangeLattice *getLatticeElement(Value value) override {
+    return getOrCreate<OneSidedRangeLattice>(value);
   }
 };
 

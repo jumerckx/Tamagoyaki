@@ -69,3 +69,13 @@ func.func @eclass(%i: i8, %j: i8) -> i32 {
   }
   return %0 : i32
 }
+
+// The induction variable is bounded by the loop's bounds and step.
+func.func @for_induction_var() {
+  %c1 = arith.constant 1 : i32
+  %c10 = arith.constant 10 : i32
+  // CHECK: (block arg #0 of scf.for region #0): unsigned : [1, 9] signed : [1, 9]
+  scf.for %iv = %c1 to %c10 step %c1 : i32 {
+  }
+  return
+}
