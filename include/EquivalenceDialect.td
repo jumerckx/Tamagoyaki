@@ -271,6 +271,24 @@ def EquivalenceGraphSize: Pass<"equivalence-graph-size", "::mlir::ModuleOp"> {
   let dependentDialects = ["::mlir::equivalence::EquivalenceDialect"];
 }
 
+def PrintIntRange: Pass<"print-int-range", "::mlir::ModuleOp"> {
+  let summary = "Prints the result of MLIR's integer range analysis.";
+  let description = [{
+    Runs MLIR's `IntegerRangeAnalysis` (with dead-code analysis and sparse
+    constant propagation) over the module and prints the inferred unsigned and
+    signed range of every integer or index op result and block argument.
+
+    With `widening=one-sided`, merges at loop headers use classic interval
+    widening instead: only a bound that grew jumps to the type's limit, and a
+    stable bound is kept.
+  }];
+  let options = [
+    Option<"widening", "widening", "std::string", "\"stock\"",
+           "Widening at merge points: 'stock' (MLIR's IntegerRangeAnalysis, "
+           "which widens to the full range) or 'one-sided'">
+  ];
+}
+
 //===----------------------------------------------------------------------===//
 // Equivalence Attributes
 //===----------------------------------------------------------------------===//
