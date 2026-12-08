@@ -28,6 +28,7 @@ add_mlir_dialect_library(MLIREquivalence
   EquivalenceTransforms.cpp
   EquivalencePasses.cpp
   EquivalenceSelectIlp.cpp
+  PrintIntRange.cpp
   PARTIAL_SOURCES_INTENDED
 
   ADDITIONAL_HEADER_DIRS
@@ -38,6 +39,8 @@ add_mlir_dialect_library(MLIREquivalence
 
   LINK_LIBS PUBLIC
   MLIRIR
+  MLIRAnalysis
+  MLIRInferIntRangeInterface
   MLIRInferTypeOpInterface
   MLIRLoopLikeInterface
   MLIRFuncDialect

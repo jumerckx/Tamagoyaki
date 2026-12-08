@@ -165,6 +165,23 @@ mlir::OpFoldResult mlir::equivalence::ClassOp::fold(FoldAdaptor adaptor) {
   return {};
 }
 
+void mlir::equivalence::ClassOp::inferResultRangesFromOptional(
+    ArrayRef<IntegerValueRange> argRanges, SetIntLatticeFn setResultRange) {
+  // Only consider initialized operands
+  std::optional<ConstantIntRanges> range;
+  for (const IntegerValueRange &arg : argRanges) {
+    if (arg.isUninitialized())
+      continue;
+    range = range ? range->intersection(arg.getValue()) : arg.getValue();
+  }
+  if (!range)
+    return;
+  // Disjoint operand ranges leave no possible value
+  if (range->umin().ugt(range->umax()) || range->smin().sgt(range->smax()))
+    return;
+  setResultRange(getResult(), IntegerValueRange(*range));
+}
+
 mlir::LogicalResult
 mlir::equivalence::ClassOp::canonicalize(ClassOp op,
                                          PatternRewriter &rewriter) {
