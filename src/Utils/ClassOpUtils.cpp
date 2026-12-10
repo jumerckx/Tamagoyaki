@@ -22,15 +22,18 @@
 using namespace mlir;
 using namespace mlir::ematch;
 
-SmallVector<mlir::Value>
-mlir::ematch::getClassVals(mlir::PatternRewriter &rewriter, mlir::Value val) {
-  Operation *defOp = val.getDefiningOp();
-  if (defOp == nullptr) {
+SmallVector<Value> mlir::ematch::getClassVals(PatternRewriter &rewriter,
+                                              Value val) {
+  auto classOp = val.getDefiningOp<equivalence::ClassOp>();
+  if (!classOp)
     return {val};
-  } else if (auto classOp = dyn_cast<equivalence::ClassOp>(defOp)) {
-    return llvm::to_vector(classOp.getInputs());
+  SmallVector<Value> vals;
+  while (classOp) {
+    llvm::append_range(vals, classOp.getInputs());
+    Value leader = classOp.getLeader();
+    classOp = leader ? leader.getDefiningOp<equivalence::ClassOp>() : nullptr;
   }
-  return {val};
+  return vals;
 }
 
 mlir::Value
