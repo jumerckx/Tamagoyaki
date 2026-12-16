@@ -261,6 +261,18 @@ def EquivalenceSelectIlp: Pass<"equivalence-select-ilp", "::mlir::ModuleOp"> {
   let dependentDialects = ["::mlir::equivalence::EquivalenceDialect"];
 }
 
+def EquivalenceInline: Pass<"equivalence-inline", "::mlir::ModuleOp"> {
+  let summary = "Inlines calls inside equivalence graphs as equivalent nodes.";
+  let description = [{
+    For each call directly inside an `equivalence.graph`, inlines the callee's
+    body next to the call and puts each call result in an e-class with the
+    matching inlined value. The call itself is kept, so extraction can choose
+    between calling and inlining. Calls whose callee cannot be resolved, has
+    more than one block, or is not legal to inline are left untouched.
+  }];
+  let dependentDialects = ["::mlir::equivalence::EquivalenceDialect"];
+}
+
 def EquivalenceGraphSize: Pass<"equivalence-graph-size", "::mlir::ModuleOp"> {
   let summary = "Prints the size of each equivalence graph in the module.";
   let description = [{

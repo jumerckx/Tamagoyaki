@@ -21,6 +21,8 @@
 #include "llvm/Support/raw_ostream.h"
 #include <cstdint>
 #include <mlir/IR/Block.h>
+#include <mlir/IR/SymbolTable.h>
+#include <mlir/Interfaces/CallInterfaces.h>
 #include <mlir/Interfaces/FunctionInterfaces.h>
 #include <string>
 
@@ -33,6 +35,7 @@ namespace mlir::equivalence {
 #define GEN_PASS_DEF_EQUIVALENCESELECTCONSTANTS
 #define GEN_PASS_DEF_EQUIVALENCEEXTRACT
 #define GEN_PASS_DEF_EQUIVALENCEGRAPHSIZE
+#define GEN_PASS_DEF_EQUIVALENCEINLINE
 #define GEN_PASS_DEF_EQUIVALENCERESTOREINVARIANTS
 #include "EquivalencePasses.h.inc"
 
@@ -111,6 +114,27 @@ public:
       EquivalenceRestoreInvariants>::EquivalenceRestoreInvariantsBase;
   void runOnOperation() final {
     if (failed(restoreClassInvariants(getOperation())))
+      signalPassFailure();
+  }
+};
+
+class EquivalenceInline
+    : public impl::EquivalenceInlineBase<EquivalenceInline> {
+public:
+  using impl::EquivalenceInlineBase<EquivalenceInline>::EquivalenceInlineBase;
+  void runOnOperation() final {
+    ModuleOp module = getOperation();
+    SmallVector<CallOpInterface> calls;
+    module.walk([&](CallOpInterface call) {
+      if (isa<GraphOp>(call->getParentOp()))
+        calls.push_back(call);
+    });
+
+    SymbolTableCollection symbolTables;
+    for (CallOpInterface call : calls)
+      (void)inlineCallInGraph(call, symbolTables);
+
+    if (failed(restoreClassInvariants(module)))
       signalPassFailure();
   }
 };

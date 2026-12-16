@@ -30,6 +30,8 @@
 #include "mlir/Support/LLVM.h"
 #include "mlir/Support/LogicalResult.h"
 #include "mlir/Transforms/GreedyPatternRewriteDriver.h"
+#include "mlir/Transforms/Inliner.h"
+#include "mlir/Transforms/InliningUtils.h"
 #include "llvm/ADT/STLExtras.h"
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/Support/Casting.h"
@@ -40,6 +42,7 @@
 #include <mlir/IR/Attributes.h>
 #include <mlir/IR/Location.h>
 #include <mlir/IR/OperationSupport.h>
+#include <mlir/IR/SymbolTable.h>
 #include <mlir/Interfaces/FunctionInterfaces.h>
 #include <utility>
 
@@ -541,6 +544,47 @@ void inlineGraphOp(GraphOp graphOp) {
   }
 
   graphOp->erase();
+}
+
+LogicalResult inlineCallInGraph(CallOpInterface call,
+                                SymbolTableCollection &symbolTables) {
+  auto callable = dyn_cast_or_null<CallableOpInterface>(
+      call.resolveCallableInTable(&symbolTables));
+  if (!callable)
+    return failure();
+  // A graph region holds a single block, so only single-block callees can be
+  // inlined without splitting it.
+  Region *body = callable.getCallableRegion();
+  if (!body || !llvm::hasSingleElement(*body))
+    return failure();
+
+  // Route the call results through new classes, so inlining replaces the class
+  // operands with the inlined values; the call results are added back below.
+  OpBuilder builder(call);
+  builder.setInsertionPointAfter(call);
+  SmallVector<ClassOp> classOps;
+  for (Value result : call->getResults()) {
+    auto classOp = ClassOp::create(builder, call.getLoc(),
+                                   TypeRange{result.getType()},
+                                   ValueRange{result}, /*leader=*/Value{},
+                                   /*min_cost_index=*/nullptr);
+    result.replaceAllUsesExcept(classOp.getResult(), classOp);
+    classOps.push_back(classOp);
+  }
+
+  InlinerInterface interface(call->getContext());
+  if (failed(mlir::inlineCall(interface, InlinerConfig().getCloneCallback(),
+                              call, callable, body))) {
+    for (ClassOp classOp : classOps) {
+      classOp.getResult().replaceAllUsesWith(classOp->getOperand(0));
+      classOp->erase();
+    }
+    return failure();
+  }
+
+  for (auto [classOp, result] : llvm::zip(classOps, call->getResults()))
+    classOp.getInputsMutable().assign({result, classOp.getInputs()[0]});
+  return success();
 }
 
 SmallVector<Operation *> computeSelectedTopoSort(GraphOp graphOp) {

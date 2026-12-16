@@ -12,6 +12,8 @@
 #include <cstdint>
 #include <functional>
 #include <mlir/IR/Operation.h>
+#include <mlir/IR/SymbolTable.h>
+#include <mlir/Interfaces/CallInterfaces.h>
 
 namespace mlir::equivalence {
 
@@ -126,6 +128,13 @@ void extractFromGraph(GraphOp graphOp);
 /// Inline a GraphOp by splicing its body into the parent block, replacing
 /// graph results with yielded values, and erasing the GraphOp.
 void inlineGraphOp(GraphOp graphOp);
+
+/// Inline the callee of `call`, which must sit directly in a GraphOp, next to
+/// the call and put each call result in an e-class with the matching inlined
+/// value. The call is kept. Fails without changing the IR when the callee
+/// cannot be resolved, has more than one block, or is not legal to inline.
+LogicalResult inlineCallInGraph(CallOpInterface call,
+                                SymbolTableCollection &symbolTables);
 
 /// Compute topological sort of operations in a GraphOp, considering only
 /// operations selected by min_cost_index attributes on ClassOps.
