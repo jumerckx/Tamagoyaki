@@ -42,3 +42,43 @@ func.func @main2(%a: i32) -> i32 {
   }
   return %0 : i32
 }
+
+// CHECK-LABEL: func.func @identity
+// CHECK-SAME:    (%[[A:.*]]: i32)
+// CHECK:           %[[X:.*]] = equivalence.class %[[A]], %[[CALL:.*]] : i32
+// CHECK-NEXT:      %[[CALL]] = func.call @id(%[[X]]) : (i32) -> i32
+// CHECK-NEXT:      equivalence.yield %[[X]] : i32
+
+func.func @id(%x: i32) -> i32 {
+  return %x : i32
+}
+
+func.func @identity(%a: i32) -> i32 {
+  %0 = equivalence.graph -> (i32) {
+    %x = equivalence.class %a : i32
+    %res = func.call @id(%x) : (i32) -> i32
+    equivalence.yield %res : i32
+  }
+  return %0 : i32
+}
+
+// CHECK-LABEL: func.func @multi_block
+// CHECK-SAME:    (%[[A:.*]]: i32)
+// CHECK:           %[[X:.*]] = equivalence.class %[[A]] : i32
+// CHECK-NEXT:      %[[CALL:.*]] = func.call @two_blocks(%[[X]]) : (i32) -> i32
+// CHECK-NEXT:      equivalence.yield %[[CALL]] : i32
+
+func.func @two_blocks(%x: i32) -> i32 {
+  cf.br ^bb1
+^bb1:
+  return %x : i32
+}
+
+func.func @multi_block(%a: i32) -> i32 {
+  %0 = equivalence.graph -> (i32) {
+    %x = equivalence.class %a : i32
+    %res = func.call @two_blocks(%x) : (i32) -> i32
+    equivalence.yield %res : i32
+  }
+  return %0 : i32
+}
