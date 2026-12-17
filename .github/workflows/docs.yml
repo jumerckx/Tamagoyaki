@@ -29,10 +29,10 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Install Nix
-        uses: DeterminateSystems/nix-installer-action@main
+        uses: DeterminateSystems/determinate-nix-action@v3.24.5
 
       - name: Restore Nix store
-        uses: nix-community/cache-nix-action@v7
+        uses: nix-community/cache-nix-action@v7.0.2
         with:
           # Uses the exact same cache key format as your Linux Test workflow.
           primary-key: nix-${{ runner.os }}-${{ hashFiles('**/*.nix', '**/flake.lock') }}
