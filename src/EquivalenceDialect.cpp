@@ -26,6 +26,7 @@
 #include "mlir/IR/ValueRange.h"
 #include "mlir/Support/LLVM.h"
 #include "mlir/Support/LogicalResult.h"
+#include "mlir/Transforms/InliningUtils.h"
 #include "llvm/ADT/STLExtras.h"
 #include "llvm/ADT/SmallVector.h"
 #include <mlir/Interfaces/LoopLikeInterface.h>
@@ -40,6 +41,21 @@ using namespace mlir::equivalence;
 // Equivalence dialect.
 //===----------------------------------------------------------------------===//
 
+namespace {
+/// Allows callees to be inlined into `equivalence.graph` regions and
+/// equivalence ops to be inlined anywhere.
+struct EquivalenceInlinerInterface : public DialectInlinerInterface {
+  using DialectInlinerInterface::DialectInlinerInterface;
+
+  bool isLegalToInline(Region *, Region *, bool, IRMapping &) const final {
+    return true;
+  }
+  bool isLegalToInline(Operation *, Region *, bool, IRMapping &) const final {
+    return true;
+  }
+};
+} // namespace
+
 void mlir::equivalence::EquivalenceDialect::initialize() {
   addOperations<
 #define GET_OP_LIST
@@ -47,6 +63,7 @@ void mlir::equivalence::EquivalenceDialect::initialize() {
 
       >();
   registerAttributes();
+  addInterfaces<EquivalenceInlinerInterface>();
 }
 
 //===----------------------------------------------------------------------===//

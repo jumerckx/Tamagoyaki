@@ -44,6 +44,7 @@ add_mlir_dialect_library(MLIREquivalence
   MLIRInferTypeOpInterface
   MLIRLoopLikeInterface
   MLIRFuncDialect
+  MLIRTransformUtils
   MLIRRegisterAllDialects
   MLIRRegisterAllPasses
   TamagoyakiTiming
@@ -134,6 +135,7 @@ set(TAMAGOYAKI_OPT_LIBS
   ${dialect_libs}
   ${conversion_libs}
   MLIROptLib
+  MLIRFuncInlinerExtension
   MLIREquivalence
   MLIREmatch
   MLIRMatchDialect
