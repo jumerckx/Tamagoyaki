@@ -82,3 +82,60 @@ func.func @multi_block(%a: i32) -> i32 {
   }
   return %0 : i32
 }
+
+// CHECK-LABEL: func.func @nested_graph
+// CHECK-SAME:    (%[[A:.*]]: i32)
+// CHECK:           %[[X:.*]] = equivalence.class %[[A]] : i32
+// CHECK-NOT:       equivalence.graph
+// CHECK-NEXT:      %[[C1:.*]] = arith.constant 1 : i32
+// CHECK-NEXT:      %[[CALL:.*]] = func.call @g(%[[X]]) : (i32) -> i32
+// CHECK-NEXT:      %[[C1_G:.*]] = arith.constant 1 : i32
+// CHECK-NEXT:      %[[ADD:.*]] = arith.addi %[[X]], %[[C1_G]] : i32
+// CHECK-NEXT:      %[[RES:.*]] = equivalence.class %[[CALL]], %[[ADD]] : i32
+// CHECK-NEXT:      equivalence.yield %[[RES]], %[[C1]] : i32, i32
+
+func.func @g(%x: i32) -> i32 {
+  %0 = equivalence.graph -> (i32) {
+    %c1 = arith.constant 1 : i32
+    %y = arith.addi %x, %c1 : i32
+    equivalence.yield %y : i32
+  }
+  return %0 : i32
+}
+
+func.func @nested_graph(%a: i32) -> (i32, i32) {
+  %0, %1 = equivalence.graph -> (i32, i32) {
+    %x = equivalence.class %a : i32
+    %c1 = arith.constant 1 : i32 // inline pass does not deduplicate
+    %res = func.call @g(%x) : (i32) -> i32
+    equivalence.yield %res, %c1 : i32, i32
+  }
+  return %0, %1 : i32, i32
+}
+
+// CHECK-LABEL: func.func @nested_graph_not_alone
+// CHECK-SAME:    (%[[A:.*]]: i32)
+// CHECK:           %[[X:.*]] = equivalence.class %[[A]] : i32
+// CHECK:           %[[CALL:.*]] = func.call @h(%[[X]]) : (i32) -> i32
+// CHECK:           %[[G:.*]] = equivalence.graph -> (i32) {
+// CHECK:           %[[MUL:.*]] = arith.muli %[[G]], %[[G]] : i32
+// CHECK:           %[[RES:.*]] = equivalence.class %[[CALL]], %[[MUL]] : i32
+
+func.func @h(%x: i32) -> i32 {
+  %0 = equivalence.graph -> (i32) {
+    %c1 = arith.constant 1 : i32
+    %y = arith.addi %x, %c1 : i32
+    equivalence.yield %y : i32
+  }
+  %1 = arith.muli %0, %0 : i32
+  return %1 : i32
+}
+
+func.func @nested_graph_not_alone(%a: i32) -> i32 {
+  %0 = equivalence.graph -> (i32) {
+    %x = equivalence.class %a : i32
+    %res = func.call @h(%x) : (i32) -> i32
+    equivalence.yield %res : i32
+  }
+  return %0 : i32
+}

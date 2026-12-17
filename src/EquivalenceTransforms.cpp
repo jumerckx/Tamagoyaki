@@ -572,6 +572,15 @@ LogicalResult inlineCallInGraph(CallOpInterface call,
     classOps.push_back(classOp);
   }
 
+  // A callee whose body is just a graph whose results are returned gets that
+  // graph flattened into the caller's graph after inlining.
+  Block &entry = body->front();
+  auto calleeGraph = dyn_cast<GraphOp>(entry.front());
+  bool flattenGraph = calleeGraph && !classOps.empty() &&
+                      entry.getOperations().size() == 2 &&
+                      llvm::equal(entry.getTerminator()->getOperands(),
+                                  calleeGraph.getOutputs());
+
   InlinerInterface interface(call->getContext());
   if (failed(mlir::inlineCall(interface, InlinerConfig().getCloneCallback(),
                               call, callable, body))) {
@@ -581,6 +590,9 @@ LogicalResult inlineCallInGraph(CallOpInterface call,
     }
     return failure();
   }
+
+  if (flattenGraph)
+    inlineGraphOp(classOps.front().getInputs()[0].getDefiningOp<GraphOp>());
 
   for (auto [classOp, result] : llvm::zip(classOps, call->getResults()))
     classOp.getInputsMutable().assign({result, classOp.getInputs()[0]});

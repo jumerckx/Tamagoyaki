@@ -131,8 +131,10 @@ void inlineGraphOp(GraphOp graphOp);
 
 /// Inline the callee of `call`, which must sit directly in a GraphOp, next to
 /// the call and put each call result in an e-class with the matching inlined
-/// value. The call is kept. Fails without changing the IR when the callee
-/// cannot be resolved, has more than one block, or is not legal to inline.
+/// value. The call is kept. When the callee body is only a GraphOp whose
+/// results are returned, that graph is flattened into the caller's. Fails
+/// without changing the IR when the callee cannot be resolved, has more than
+/// one block, or is not legal to inline.
 LogicalResult inlineCallInGraph(CallOpInterface call,
                                 SymbolTableCollection &symbolTables);
 
