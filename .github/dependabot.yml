@@ -7,3 +7,9 @@ updates:
     allow:
       - dependency-name: DeterminateSystems/determinate-nix-action
       - dependency-name: nix-community/cache-nix-action
+    ignore:
+      # Determinate Nix 3.25.0 breaks cache-nix-action's store database merge
+      # on every cache hit. Drop this once a cache-nix-action release fixes
+      # https://github.com/nix-community/cache-nix-action/issues/372.
+      - dependency-name: DeterminateSystems/determinate-nix-action
+        versions: [">= 3.25.0"]
