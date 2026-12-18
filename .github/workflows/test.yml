@@ -48,14 +48,25 @@ jobs:
       - name: Install Nix
         uses: DeterminateSystems/determinate-nix-action@v3.24.5
 
+      # cache-nix-action merges the cached Nix database into the fresh one,
+      # which fails when the two Nix versions use different schemas. Keying the
+      # cache on the Nix version makes a Nix bump start from a fresh cache.
+      - name: Get Nix version
+        id: nix
+        shell: bash
+        run: |
+          version=$(nix --version | tr -cs '[:alnum:].' '-')
+          echo "version=${version%-}" >> "$GITHUB_OUTPUT"
+
       - name: Restore and save Nix store
         uses: nix-community/cache-nix-action@v7.0.2
         with:
-          # Invalidate the cache when your Nix dependencies change
-          primary-key: nix-${{ runner.os }}-${{ hashFiles('**/*.nix', '**/flake.lock') }}
+          # Invalidate the cache when Nix or your Nix dependencies change
+          primary-key: nix-${{ runner.os }}-${{ steps.nix.outputs.version }}-${{ hashFiles('**/*.nix', '**/flake.lock') }}
 
-          # If the lockfile changes, fall back to the most recent cache for this OS
-          restore-prefixes-first-match: nix-${{ runner.os }}-
+          # If the lockfile changes, fall back to the most recent cache for this
+          # OS and Nix version
+          restore-prefixes-first-match: nix-${{ runner.os }}-${{ steps.nix.outputs.version }}-
 
           # Only save the cache if we are on the main branch.
           # This prevents PRs from writing unchanged (or newly bloated) caches
