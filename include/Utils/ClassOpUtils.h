@@ -24,7 +24,11 @@
 
 namespace mlir::ematch {
 
-/// Helper function to get all values from a ClassOp
+/// Get all values in the e-class of `val`: the inputs of its class, then the
+/// inputs of each class along the leader chain. An inner class's leader always
+/// lives in an enclosing graph scope, so every returned value dominates (is
+/// visible from) the starting class. A value that is not an equivalence.class
+/// result is returned on its own.
 SmallVector<mlir::Value> getClassVals(mlir::PatternRewriter &rewriter,
                                       mlir::Value val);
 
